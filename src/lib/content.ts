@@ -59,7 +59,9 @@ export const services = [
   { slug: "website-development", icon: "web", title: "Website development", description: "Fast, responsive websites designed around your business, customers and goals." },
   { slug: "ecommerce-development", icon: "store", title: "Ecommerce development", description: "Online stores with clear product journeys, reliable checkout and room to scale." },
   { slug: "custom-web-applications", icon: "app", title: "Custom web applications", description: "Purpose-built platforms, dashboards and workflows that solve real problems." },
-  { slug: "seo-optimization", icon: "seo", title: "SEO & performance", description: "Technical improvements and useful content foundations that help people find you." }
+  { slug: "wordpress-development", icon: "web", title: "WordPress development", description: "Custom WordPress websites and practical improvements built for easy content management." },
+  { slug: "seo-optimization", icon: "seo", title: "SEO and performance", description: "Technical improvements and useful content foundations that help people find you." },
+  { slug: "business-automation", icon: "app", title: "Business automation and integrations", description: "Connected tools and workflows that reduce repetitive tasks and keep information moving." }
 ];
 
 export const projects = [
