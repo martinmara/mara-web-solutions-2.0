@@ -21,93 +21,429 @@ enum LeadType {
   GENERAL_ENQUIRY
 }
 
+enum UserTokenPurpose {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+}
+
+enum OrderStatus {
+  NEW
+  IN_PROGRESS
+  DELIVERED
+  CANCELLED
+}
+
+enum CustomerProjectStatus {
+  PLANNING
+  DESIGN
+  DEVELOPMENT
+  REVIEW
+  LIVE
+  ON_HOLD
+}
+
+model Role {
+  id        String     @id @default(cuid())
+  name      String     @unique @db.VarChar(48)
+  createdAt DateTime   @default(now())
+  users     UserRole[]
+}
+
+model User {
+  id                   String               @id @default(cuid())
+  email                String               @unique @db.VarChar(190)
+  name                 String               @db.VarChar(120)
+  passwordHash         String               @db.VarChar(255)
+  phone                String?              @db.VarChar(40)
+  company              String?              @db.VarChar(160)
+  emailVerifiedAt      DateTime?
+  active               Boolean              @default(true)
+  notificationsEnabled Boolean              @default(true)
+  createdAt            DateTime             @default(now())
+  updatedAt            DateTime             @updatedAt
+  roles                UserRole[]
+  sessions             UserSession[]
+  authTokens           UserAuthToken[]
+  leads                Lead[]
+  estimates            ProjectEstimate[]
+  serviceOrders        ServiceOrder[]
+  customerProjects     CustomerProject[]
+  messages             ProjectMessage[]     @relation("MessageAuthor")
+  notifications        Notification[]
+  auditLogs            AuditLog[]
+  discountRedemptions  DiscountRedemption[]
+  savedServices        SavedService[]
+
+  @@index([createdAt])
+  @@index([active, emailVerifiedAt])
+}
+
+model UserRole {
+  userId    String
+  roleId    String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      Role     @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+  @@index([roleId])
+}
+
+model UserSession {
+  id         String    @id @default(cuid())
+  tokenHash  String    @unique @db.Char(64)
+  userId     String
+  expiresAt  DateTime
+  createdAt  DateTime  @default(now())
+  lastSeenAt DateTime?
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@index([expiresAt])
+}
+
+model UserAuthToken {
+  id        String           @id @default(cuid())
+  tokenHash String           @unique @db.Char(64)
+  userId    String
+  purpose   UserTokenPurpose
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime         @default(now())
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose, expiresAt])
+}
+
 model Lead {
-  id             String     @id @default(cuid())
-  name           String
-  email          String
-  phone          String?
-  company        String?
-  locale         String     @default("en")
-  type           LeadType   @default(GENERAL_ENQUIRY)
-  service        String?
-  budget         String?
-  timeline       String?
-  description    String?    @db.Text
-  source         String?
-  consent        Boolean    @default(false)
-  status         LeadStatus @default(NEW)
-  createdAt      DateTime   @default(now())
-  updatedAt      DateTime   @updatedAt
+  id            String           @id @default(cuid())
+  userId        String?
+  name          String           @db.VarChar(120)
+  email         String           @db.VarChar(190)
+  phone         String?          @db.VarChar(40)
+  company       String?          @db.VarChar(160)
+  locale        String           @default("en") @db.VarChar(8)
+  type          LeadType         @default(GENERAL_ENQUIRY)
+  service       String?          @db.VarChar(160)
+  budget        String?          @db.VarChar(80)
+  timeline      String?          @db.VarChar(80)
+  description   String?          @db.Text
+  source        String?          @db.VarChar(80)
+  consent       Boolean          @default(false)
+  status        LeadStatus       @default(NEW)
+  internalNotes String?          @db.Text
+  priority      Int              @default(0)
+  followUpAt    DateTime?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+  user          User?            @relation(fields: [userId], references: [id], onDelete: SetNull)
+  estimate      ProjectEstimate?
 
   @@index([status, createdAt])
   @@index([email])
+  @@index([source, createdAt])
+  @@index([userId, createdAt])
+  @@index([priority, followUpAt])
 }
 
-model Subscriber {
+model ProjectEstimate {
   id           String   @id @default(cuid())
-  email        String   @unique
-  locale       String   @default("en")
-  consent      Boolean  @default(false)
-  confirmedAt  DateTime?
-  unsubscribedAt DateTime?
+  leadId       String   @unique
+  userId       String?
+  websiteType  String   @db.VarChar(40)
+  pageCount    Int
+  complexity   String   @db.VarChar(40)
+  features     Json
+  timeline     String   @db.VarChar(40)
+  budget       String?  @db.VarChar(80)
+  estimatedMin Int
+  estimatedMax Int
+  currency     String   @default("EUR") @db.Char(3)
   createdAt    DateTime @default(now())
+  lead         Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  user         User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([userId, createdAt])
+}
+
+model Service {
+  id              String         @id @default(cuid())
+  slug            String         @db.VarChar(120)
+  locale          String         @default("en") @db.VarChar(8)
+  title           String         @db.VarChar(180)
+  category        String         @db.VarChar(80)
+  summary         String         @db.Text
+  description     String         @db.LongText
+  priceFrom       Decimal?       @db.Decimal(10, 2)
+  currency        String         @default("EUR") @db.Char(3)
+  turnaround      String?        @db.VarChar(120)
+  deliverables    Json?
+  extras          Json?
+  faqs            Json?
+  imageUrl        String?        @db.VarChar(500)
+  metaTitle       String?        @db.VarChar(180)
+  metaDescription String?        @db.VarChar(320)
+  published       Boolean        @default(false)
+  sortOrder       Int            @default(0)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  orders          ServiceOrder[]
+  offerLinks      OfferService[]
+  savedBy         SavedService[]
+
+  @@unique([slug, locale])
+  @@index([locale, published, sortOrder])
+  @@index([category, published])
+}
+
+model SavedService {
+  userId    String
+  serviceId String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  service   Service  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@id([userId, serviceId])
+  @@index([serviceId, createdAt])
+}
+
+model ServiceOrder {
+  id                 String              @id @default(cuid())
+  userId             String?
+  serviceId          String
+  leadId             String?
+  status             OrderStatus         @default(NEW)
+  agreedPrice        Decimal?            @db.Decimal(10, 2)
+  currency           String              @default("EUR") @db.Char(3)
+  customerNote       String?             @db.Text
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  user               User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
+  service            Service             @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  customerProject    CustomerProject?
+  discountRedemption DiscountRedemption?
+
+  @@index([status, createdAt])
+  @@index([userId, createdAt])
+  @@index([serviceId, createdAt])
+}
+
+model PortfolioProject {
+  id              String         @id @default(cuid())
+  slug            String         @unique @db.VarChar(160)
+  name            String         @db.VarChar(180)
+  category        String         @db.VarChar(100)
+  summary         String         @db.Text
+  description     String         @db.LongText
+  websiteUrl      String?        @db.VarChar(500)
+  image           String?        @db.VarChar(500)
+  technologies    Json?
+  challenge       String?        @db.Text
+  solution        String?        @db.LongText
+  outcome         String?        @db.Text
+  metaTitle       String?        @db.VarChar(180)
+  metaDescription String?        @db.VarChar(320)
+  featured        Boolean        @default(false)
+  published       Boolean        @default(false)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  images          ProjectImage[]
+
+  @@index([published, featured, createdAt])
+  @@index([category, published])
+  @@map("Project")
+}
+
+model ProjectImage {
+  id        String           @id @default(cuid())
+  projectId String
+  url       String           @db.VarChar(500)
+  alt       String           @db.VarChar(240)
+  kind      String           @default("desktop") @db.VarChar(32)
+  sortOrder Int              @default(0)
+  createdAt DateTime         @default(now())
+  project   PortfolioProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, kind, sortOrder])
 }
 
 model Offer {
-  id             String   @id @default(cuid())
-  slug           String   @unique
-  title          String
-  description    String   @db.Text
-  serviceSlug    String?
-  discountType   String
-  discountValue  Decimal  @db.Decimal(8, 2)
-  startsAt       DateTime
-  endsAt         DateTime
+  id                  String               @id @default(cuid())
+  slug                String               @unique @db.VarChar(120)
+  title               String               @db.VarChar(180)
+  description         String               @db.Text
+  serviceSlug         String?              @db.VarChar(120)
+  discountType        String               @db.VarChar(24)
+  discountValue       Decimal              @db.Decimal(8, 2)
+  startsAt            DateTime
+  endsAt              DateTime
+  maxRedemptions      Int?
+  redemptions         Int                  @default(0)
+  firstTimeOnly       Boolean              @default(false)
+  active              Boolean              @default(false)
+  popupEnabled        Boolean              @default(false)
+  popupFrequencyDays  Int                  @default(14)
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  codes               DiscountCode[]
+  services            OfferService[]
+  discountRedemptions DiscountRedemption[]
+
+  @@index([active, startsAt, endsAt])
+}
+
+model OfferService {
+  offerId   String
+  serviceId String
+  offer     Offer   @relation(fields: [offerId], references: [id], onDelete: Cascade)
+  service   Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@id([offerId, serviceId])
+  @@index([serviceId])
+}
+
+model DiscountCode {
+  id             String               @id @default(cuid())
+  offerId        String
+  code           String               @unique @db.VarChar(48)
   maxRedemptions Int?
-  redemptions    Int      @default(0)
-  active         Boolean  @default(false)
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  redemptions    Int                  @default(0)
+  active         Boolean              @default(true)
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+  offer          Offer                @relation(fields: [offerId], references: [id], onDelete: Cascade)
+  uses           DiscountRedemption[]
+
+  @@index([offerId, active])
+}
+
+model DiscountRedemption {
+  id             String        @id @default(cuid())
+  offerId        String
+  codeId         String?
+  userId         String?
+  email          String        @db.VarChar(190)
+  discountAmount Decimal?      @db.Decimal(10, 2)
+  serviceOrderId String?       @unique
+  createdAt      DateTime      @default(now())
+  offer          Offer         @relation(fields: [offerId], references: [id], onDelete: Restrict)
+  code           DiscountCode? @relation(fields: [codeId], references: [id], onDelete: SetNull)
+  user           User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  serviceOrder   ServiceOrder? @relation(fields: [serviceOrderId], references: [id], onDelete: SetNull)
+
+  @@unique([offerId, email])
+  @@index([codeId, createdAt])
+  @@index([userId, createdAt])
+}
+
+model CustomerProject {
+  id             String                @id @default(cuid())
+  userId         String
+  serviceOrderId String?               @unique
+  title          String                @db.VarChar(180)
+  description    String?               @db.Text
+  status         CustomerProjectStatus @default(PLANNING)
+  progress       Int                   @default(0)
+  targetDate     DateTime?
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+  user           User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  serviceOrder   ServiceOrder?         @relation(fields: [serviceOrderId], references: [id], onDelete: SetNull)
+  messages       ProjectMessage[]
+
+  @@index([userId, status, updatedAt])
+}
+
+model ProjectMessage {
+  id        String          @id @default(cuid())
+  projectId String
+  authorId  String
+  body      String          @db.LongText
+  readAt    DateTime?
+  createdAt DateTime        @default(now())
+  project   CustomerProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  author    User            @relation("MessageAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@index([projectId, createdAt])
+  @@index([authorId, readAt])
+}
+
+model NewsletterSubscriber {
+  id                    String    @id @default(cuid())
+  email                 String    @unique @db.VarChar(190)
+  locale                String    @default("en") @db.VarChar(8)
+  consent               Boolean   @default(false)
+  consentAt             DateTime?
+  confirmationTokenHash String?   @unique @db.Char(64)
+  unsubscribeTokenHash  String?   @unique @db.Char(64)
+  confirmedAt           DateTime?
+  unsubscribedAt        DateTime?
+  createdAt             DateTime  @default(now())
+
+  @@index([confirmedAt, unsubscribedAt, createdAt])
+  @@map("Subscriber")
+}
+
+model BlogPost {
+  id              String    @id @default(cuid())
+  slug            String    @unique @db.VarChar(180)
+  locale          String    @default("en") @db.VarChar(8)
+  title           String    @db.VarChar(220)
+  excerpt         String    @db.Text
+  content         String    @db.LongText
+  metaTitle       String?   @db.VarChar(180)
+  metaDescription String?   @db.VarChar(320)
+  published       Boolean   @default(false)
+  publishedAt     DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([locale, published, publishedAt])
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  title     String    @db.VarChar(180)
+  body      String    @db.Text
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  action    String   @db.VarChar(100)
+  entity    String   @db.VarChar(100)
+  entityId  String?  @db.VarChar(190)
+  details   Json?
+  createdAt DateTime @default(now())
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([entity, entityId, createdAt])
+  @@index([action, createdAt])
+}
+
+model ApiRateLimitBucket {
+  key       String   @id @db.Char(64)
+  count     Int      @default(0)
+  resetAt   DateTime
+  updatedAt DateTime @updatedAt
+
+  @@index([resetAt])
 }
 
 model OfferRedemption {
   id        String   @id @default(cuid())
-  offerId   String
-  email     String
+  offerId   String   @db.VarChar(191)
+  email     String   @db.VarChar(190)
   createdAt DateTime @default(now())
 
   @@unique([offerId, email])
   @@index([offerId])
-}
-
-model Project {
-  id          String   @id @default(cuid())
-  slug        String   @unique
-  name        String
-  category    String
-  summary     String   @db.Text
-  description String   @db.LongText
-  websiteUrl  String?
-  image       String?
-  featured    Boolean  @default(false)
-  published   Boolean  @default(false)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-}
-
-model BlogPost {
-  id            String   @id @default(cuid())
-  slug          String   @unique
-  locale        String   @default("en")
-  title         String
-  excerpt       String   @db.Text
-  content       String   @db.LongText
-  metaTitle     String?
-  metaDescription String? @db.VarChar(320)
-  published     Boolean  @default(false)
-  publishedAt   DateTime?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-
-  @@index([locale, published, publishedAt])
 }

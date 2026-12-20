@@ -1,113 +1,123 @@
-import Image from "next/image";
+﻿import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { copy, freelance, locales, projects, services } from "@/lib/content";
+import { copy, locales, type Locale } from "@/lib/content";
+import { getActiveCampaign, getPublicCatalog, getPublicProjects } from "@/lib/public-catalog";
 import { SiteHeader } from "@/components/site-header";
 import { LeadForm } from "@/components/lead-form";
-
-const processSteps = [
-  ["Understand the goal", "We define the audience, the job the site needs to do, and what success should look like."],
-  ["Shape the experience", "We map the important journeys, then design a clear interface around them."],
-  ["Build with care", "We develop, review and refine the product across real devices and screen sizes."],
-  ["Launch and improve", "We prepare a considered handover and a practical path for future improvements."],
-];
-const insights = [
-  ["Start with one clear customer action", "A page works harder when its main next step is easy to understand and easy to reach."],
-  ["Use evidence in every project story", "Real screenshots, verified details and honest outcomes help people judge the work for themselves."],
-  ["Keep the first release focused", "A useful first version gives a team room to learn before adding more features and complexity."],
-];
+import { ProjectEstimator } from "@/components/project-estimator";
+import { ConversionTools } from "@/components/conversion-tools";
+import { NewsletterForm } from "@/components/newsletter-form";
+import { HeroComposition, ProjectPreview } from "@/components/project-preview";
+import { ParallaxVisual, Reveal, StaggerItem } from "@/components/animated";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
-  const titles: Record<string, string> = { sq: "Web Design dhe Zhvillim Website në Shqipëri", en: "Website Development and Digital Solutions", it: "Realizzazione Siti Web e Soluzioni Digitali" };
-  const descriptions: Record<string, string> = { sq: "Mara Web Solutions krijon website profesionale, ecommerce dhe aplikacione për bizneset në Shqipëri.", en: "Professional website development, ecommerce and custom web applications for ambitious businesses.", it: "Sviluppo di siti web professionali, ecommerce e applicazioni web personalizzate." };
-  const valid = locales.includes(locale as (typeof locales)[number]);
-  return { title: titles[locale] || titles.en, description: descriptions[locale] || descriptions.en, alternates: { canonical: "/" + (valid ? locale : "en"), languages: { sq: "/sq", en: "/en", it: "/it" } } };
+  const language = locales.includes(locale as Locale) ? locale as Locale : "en";
+  const titles = { al: "Dizajn dhe zhvillim website nÃ« ShqipÃ«ri", en: "Website development and digital solutions", it: "Sviluppo siti web e soluzioni digitali" };
+  const descriptions = {
+    al: "Mara Web Solutions projekton dhe zhvillon website, ecommerce dhe zgjidhje digjitale pÃ«r biznese nÃ« ShqipÃ«ri dhe EuropÃ«.",
+    en: "Mara Web Solutions designs and develops websites, ecommerce platforms and custom digital solutions for businesses.",
+    it: "Mara Web Solutions progetta e sviluppa siti web, ecommerce e soluzioni digitali personalizzate per aziende."
+  };
+  return {
+    title: titles[language], description: descriptions[language],
+    alternates: { canonical: "/" + language, languages: { al: "/al", en: "/en", it: "/it" } },
+    openGraph: { title: titles[language], description: descriptions[language], locale: language === "al" ? "sq_AL" : language === "it" ? "it_IT" : "en_US", type: "website" }
+  };
 }
 
 export default async function Home({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
-  if (!locales.includes(locale as (typeof locales)[number])) notFound();
-  const c = copy[locale as keyof typeof copy];
-  const priceLocale = locale === "sq" ? "sq-AL" : locale === "it" ? "it-IT" : "en-IE";
+  if (!locales.includes(locale as Locale)) notFound();
+  const language = locale as Locale;
+  const c = copy[language];
+  const [catalog, campaign, localizedProjects] = await Promise.all([getPublicCatalog(language), getActiveCampaign(), getPublicProjects(language)]);
+  const localizedServices = catalog.main;
+  const localizedFreelance = catalog.freelance;
+  const priceLocale = language === "al" ? "sq-AL" : language === "it" ? "it-IT" : "en-IE";
   const money = new Intl.NumberFormat(priceLocale, { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
+  const whatsappNumber = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "";
 
   return <>
-    <SiteHeader locale={locale} />
+    <SiteHeader locale={language} />
     <main>
       <section className="hero-shell" aria-labelledby="hero-title">
         <div className="shell hero-layout">
-          <div className="hero-copy">
+          <Reveal className="hero-copy">
             <div className="eyebrow"><span className="signal-dot" />{c.eyebrow}</div>
             <h1 id="hero-title">{c.headline}</h1>
             <p className="hero-intro">{c.intro}</p>
             <div className="hero-actions">
-              <Link className="button" href={"/" + locale + "#contact"}>{c.primary}<span aria-hidden="true">↗</span></Link>
-              <Link className="button-outline" href={"/" + locale + "#work"}>{c.secondary}<span aria-hidden="true">↓</span></Link>
+              <Link className="button" href={"/" + language + "#estimate"}>{c.primary}<span aria-hidden="true">â†—</span></Link>
+              <Link className="button-outline" href={"/" + language + "#work"}>{c.secondary}<span aria-hidden="true">â†“</span></Link>
             </div>
-            <p className="hero-footnote"><span />Strategy, design and development in one considered process.</p>
-          </div>
-          <div className="hero-visual" aria-hidden="true">
-            <div className="visual-grid" />
-            <div className="visual-topline"><span>PROJECT SYSTEM / 01</span><span className="visual-live"><i /> READY TO SHAPE</span></div>
-            <div className="visual-center"><div className="visual-orbit visual-orbit-one" /><div className="visual-orbit visual-orbit-two" /><div className="visual-core"><span /></div><i className="visual-node node-one" /><i className="visual-node node-two" /><i className="visual-node node-three" /></div>
-            <div className="visual-bottom"><div><span>FROM IDEA</span><b>TO USEFUL DIGITAL PRODUCT</b></div><div className="visual-stages"><span>01 / PLAN</span><span>02 / DESIGN</span><span>03 / BUILD</span></div></div>
-            <span className="visual-side-label">MARA / DIGITAL SYSTEMS</span>
-          </div>
+            <p className="hero-footnote"><span />{language === "al" ? "Strategji, dizajn dhe zhvillim nÃ« njÃ« proces tÃ« qartÃ«." : language === "it" ? "Strategia, design e sviluppo in un percorso condiviso." : "Strategy, design and development in one considered process."}</p>
+          </Reveal>
+          <ParallaxVisual><HeroComposition /></ParallaxVisual>
         </div>
-        <div className="shell hero-service-line"><span>Websites</span><i /><span>Ecommerce</span><i /><span>Custom platforms</span><i /><span>Automation</span></div>
+        <div className="shell hero-service-line"><span>Websites</span><i /><span>Ecommerce</span><i /><span>{language === "al" ? "Platforma tÃ« personalizuara" : language === "it" ? "Piattaforme su misura" : "Custom platforms"}</span><i /><span>{language === "al" ? "Automatizime" : language === "it" ? "Automazioni" : "Automation"}</span></div>
       </section>
 
       <section className="section section-paper" id="services" aria-labelledby="services-title">
         <div className="shell">
-          <div className="section-heading"><div><div className="eyebrow">WHAT WE DO / 01—06</div><h2 id="services-title">{c.servicesTitle}</h2></div><p className="section-intro">Strategy, interface design and engineering come together to make digital work clearer for your customers and your team.</p></div>
+          <div className="section-heading"><div><div className="eyebrow">{c.servicesEyebrow} / 01â€”06</div><h2 id="services-title">{c.servicesTitle}</h2></div><p className="section-intro">{c.servicesIntro}</p></div>
           <div className="services-grid">
-            {services.map((service, i) => <Link className="service-card" href={"/" + locale + "/services/" + service.slug} key={service.slug}>
-              <div className="card-meta"><span>CAPABILITY</span><span>{String(i + 1).padStart(2, "0")}</span></div><div className="service-mark" aria-hidden="true"><span>{String(i + 1).padStart(2, "0")}</span><i /></div><h3>{service.title}</h3><p>{service.description}</p><span className="card-link">Explore service <b aria-hidden="true">↗</b></span>
-            </Link>)}
+            {localizedServices.map((service, i) => <StaggerItem className="service-animation" index={i} key={service.slug}><Link className="service-card" href={"/" + language + "/services/" + service.slug}>
+              <div className="card-meta"><span>{language === "al" ? "AFTÃ‹SI" : language === "it" ? "COMPETENZA" : "CAPABILITY"}</span><span>{String(i + 1).padStart(2, "0")}</span></div>
+              <div className="service-mark" aria-hidden="true"><span>{String(i + 1).padStart(2, "0")}</span><i /></div><h3>{service.title}</h3><p>{service.description}</p>
+              <span className="card-link">{language === "al" ? "Shiko shÃ«rbimin" : language === "it" ? "Scopri il servizio" : "Explore service"} <b aria-hidden="true">â†—</b></span>
+            </Link></StaggerItem>)}
           </div>
         </div>
       </section>
 
       <section className="section section-dark" id="work" aria-labelledby="work-title">
         <div className="shell">
-          <div className="section-heading section-heading-dark"><div><div className="eyebrow">{c.workEyebrow} / 04</div><h2 id="work-title">{c.workTitle}</h2></div><p className="section-intro">A selection across ecommerce, healthcare, productivity and automotive services. Project pages stick to the information currently verified.</p></div>
+          <div className="section-heading section-heading-dark"><div><div className="eyebrow">{c.workEyebrow} / 04</div><h2 id="work-title">{c.workTitle}</h2></div><p className="section-intro">{c.workIntro}</p></div>
           <div className="projects-grid">
-            {projects.map((project, i) => <article className={"project-card project-card-" + (i + 1)} key={project.slug}>
-              <Link className="project-preview" href={"/" + locale + "/projects/" + project.slug} aria-label={"View " + project.name + " project details"}><span className="preview-label">PROJECT PROFILE</span><span className="preview-index">{String(i + 1).padStart(2, "0")}</span><span className="preview-category">{project.category}</span><span className="preview-grid-lines" /><span className="preview-link-mark" aria-hidden="true">↗</span></Link>
-              <div className="project-card-body"><div className="project-category">{project.category}</div><h3><Link href={"/" + locale + "/projects/" + project.slug}>{project.name}</Link></h3><p>{project.summary}</p><div className="project-card-foot"><span>{project.stack}</span><Link className="text-link" href={"/" + locale + "/projects/" + project.slug}>Project details <b aria-hidden="true">↗</b></Link></div></div>
-            </article>)}
+            {localizedProjects.map((project, i) => <StaggerItem className="project-animation" index={i} key={project.slug}><article className={"project-card project-card-" + (i + 1)}>
+              <ProjectPreview project={project} locale={language} index={i} />
+              <div className="project-card-body"><div className="project-category">{project.category}</div><h3><Link href={"/" + language + "/projects/" + project.slug}>{project.name}</Link></h3><p>{project.summary}</p><div className="project-card-foot"><span>{project.stack}</span><Link className="text-link" href={"/" + language + "/projects/" + project.slug}>{language === "al" ? "Detajet e projektit" : language === "it" ? "Dettagli del progetto" : "Project details"} <b aria-hidden="true">â†—</b></Link></div></div>
+            </article></StaggerItem>)}
           </div>
         </div>
       </section>
 
       <section className="section section-paper" id="about" aria-labelledby="about-title">
         <div className="shell process-layout">
-          <div className="process-intro"><div className="eyebrow">HOW WE WORK / A CLEAR ROUTE FORWARD</div><h2 id="about-title">Good digital work starts with a clear reason to build.</h2><p className="section-intro">We keep the process collaborative and the scope visible, from the first conversation through launch.</p><Link className="button button-dark" href={"/" + locale + "#contact"}>Talk through your project <span aria-hidden="true">↗</span></Link></div>
-          <div className="process-list">{processSteps.map(([title, description], i) => <article className="process-step" key={title}><span className="process-number">{String(i + 1).padStart(2, "0")}</span><div><h3>{title}</h3><p>{description}</p></div><span className="process-arrow" aria-hidden="true">↗</span></article>)}</div>
+          <div className="process-intro"><div className="eyebrow">{language === "al" ? "SI PUNOJMÃ‹" : language === "it" ? "IL NOSTRO METODO" : "HOW WE WORK"} / 04</div><h2 id="about-title">{c.aboutTitle}</h2><p className="section-intro">{language === "al" ? "NjÃ« bashkÃ«punim i qartÃ«, nga biseda e parÃ« deri te publikimi." : language === "it" ? "Un percorso collaborativo, dalla prima conversazione al lancio." : "A collaborative process, from the first conversation through launch."}</p><Link className="button button-dark" href={"/" + language + "#contact"}>{c.contact}<span aria-hidden="true">â†—</span></Link></div>
+          <div className="process-list">{c.process.map((title, i) => <Reveal key={title} delay={i * 0.07}><article className="process-step"><span className="process-number">{String(i + 1).padStart(2, "0")}</span><div><h3>{title}</h3><p>{c.processDetails[i]}</p></div><span className="process-arrow" aria-hidden="true">â†—</span></article></Reveal>)}</div>
         </div>
       </section>
 
       <section className="section section-freelance" id="freelance" aria-labelledby="freelance-title">
         <div className="shell">
-          <div className="section-heading"><div><div className="eyebrow">{c.freelanceEyebrow}</div><h2 id="freelance-title">{c.freelanceTitle}</h2></div><p className="section-intro">Clearly scoped starting points for smaller jobs. We confirm access, deliverables and scope before work begins.</p></div>
-          <div className="freelance-grid">{freelance.map((item, i) => <article className="freelance-card" key={item.title}><div className="card-meta"><span>QUICK SERVICE</span><span>{String(i + 1).padStart(2, "0")}</span></div><h3>{item.title}</h3><p>{item.detail}</p><div className="freelance-price"><span>{money.format(item.price)}</span><small>starting price</small></div><Link className="freelance-action" href={"/" + locale + "#contact"}>Ask about this service <b aria-hidden="true">↗</b></Link></article>)}</div>
-          <p className="pricing-note">Prices are starting points for the scope shown. Hosting, paid plugins, content production and work beyond the agreed scope are quoted separately.</p>
-          <div className="offer-strip"><div><span className="eyebrow">OFFERS / WHEN ACTIVE</span><strong>Useful offers, clearly explained.</strong><p>Promotions will appear here when a real campaign is available.</p></div><Link className="button button-dark" href={"/" + locale + "#contact"}>Ask about current availability <span aria-hidden="true">↗</span></Link></div>
+          <div className="section-heading"><div><div className="eyebrow">{c.freelanceEyebrow}</div><h2 id="freelance-title">{c.freelanceTitle}</h2></div><p className="section-intro">{language === "al" ? "ShÃ«rbime me fushÃ« tÃ« qartÃ«. KonfirmojmÃ« hollÃ«sitÃ«, dorÃ«zimet dhe Ã§mimin para fillimit." : language === "it" ? "Servizi con un ambito chiaro. Confermiamo dettagli, consegne e prezzo prima di iniziare." : "Clearly scoped starting points for smaller jobs. We confirm access, deliverables and scope before work begins."}</p></div>
+          <div className="freelance-grid">{localizedFreelance.map((item, i) => <StaggerItem className="freelance-animation" index={i} key={item.slug}><article className="freelance-card"><div className="card-meta"><span>{language === "al" ? "SHÃ‹RBIM I SHPEJTÃ‹" : language === "it" ? "SERVIZIO RAPIDO" : "QUICK SERVICE"}</span><span>{String(i + 1).padStart(2, "0")}</span></div><h3>{language === "al" ? ["Rregullime WordPress", "Personalizim Elementor", "Optimizim shpejtÃ«sie", "Audit SEO", "Migrim WordPress", "Zhvillim landing page"][i] : language === "it" ? ["Correzioni WordPress", "Personalizzazione Elementor", "Ottimizzazione velocitÃ ", "Audit SEO", "Migrazione WordPress", "Sviluppo landing page"][i] : item.title}</h3><p>{language === "al" ? ["NjÃ« problem i pÃ«rcaktuar qartÃ«, diagnostikim dhe rregullim.", "NjÃ« ndryshim i vogÃ«l nÃ« paraqitje, tekst ose stil.", "Kontroll fillestar dhe pÃ«rmirÃ«sime tÃ« dakorduara.", "Kontrolle teknike dhe tÃ« faqeve me listÃ« veprimesh.", "Migrim standard i njÃ« website-i. Hosting-u nuk pÃ«rfshihet.", "Zhvillim responsive i njÃ« faqeje me pÃ«rmbajtjen e dhÃ«nÃ«."][i] : language === "it" ? ["Un problema definito, diagnosi e correzione.", "Una piccola modifica a layout, testo o stile.", "Prima analisi e miglioramenti concordati.", "Controlli tecnici e delle pagine con un elenco di azioni.", "Migrazione standard di un sito. Hosting escluso.", "Realizzazione responsive con contenuti forniti."][i] : item.detail}</p><div className="freelance-price"><span>{money.format(item.priceFrom || 0)}</span><small>{language === "al" ? "nga" : language === "it" ? "da" : "starting price"}</small></div><Link className="freelance-action" href={"/" + language + "/services/" + item.slug}>{language === "al" ? "Shiko shÃ«rbimin" : language === "it" ? "Scopri il servizio" : "View service"} <b aria-hidden="true">â†—</b></Link></article></StaggerItem>)}</div>
+          <p className="pricing-note">{language === "al" ? "Ã‡mimet janÃ« pika fillestare pÃ«r fushÃ«n e pÃ«rshkruar. Hosting-u, shtojcat me pagesÃ« dhe kÃ«rkesat shtesÃ« vlerÃ«sohen veÃ§mas." : language === "it" ? "I prezzi sono punti di partenza per lâ€™ambito descritto. Hosting, plugin a pagamento e richieste extra vengono quotati separatamente." : "Prices are starting points for the scope shown. Hosting, paid plugins, content production and work beyond the agreed scope are quoted separately."}</p>
+          <div className="offer-strip"><div><span className="eyebrow">{language === "al" ? "OFERTA AKTIVE" : language === "it" ? "PROMOZIONI ATTIVE" : "ACTIVE OFFERS"}</span><strong>{campaign ? campaign.title : language === "al" ? "Oferta tA? qarta, kur A?shtA? e disponueshme." : language === "it" ? "Promozioni chiare, quando disponibili." : "Useful offers, when a real campaign is active."}</strong><p>{campaign ? campaign.description : language === "al" ? "Ofertat shfaqen kA?tu kur ka njA? fushatA? aktive." : language === "it" ? "Le offerte appaiono qui quando A? attiva una campagna." : "Promotions appear here when a real campaign is active."}</p>{campaign && <span className="campaign-code">{campaign.discountType === "PERCENT" ? campaign.discountValue + "% OFF" : money.format(campaign.discountValue) + " OFF"} / {campaign.code}</span>}</div><Link className="button button-dark" href={campaign ? "/" + language + "#services" : "/" + language + "#contact"}>{campaign ? (language === "al" ? "Shiko shA?rbimet" : language === "it" ? "Scopri i servizi" : "Explore services") : c.contact}<span aria-hidden="true">?</span></Link></div>
         </div>
       </section>
 
+      <section className="section section-estimator" aria-label={c.estimator}><div className="shell"><ProjectEstimator locale={language} /></div></section>
+
       <section className="section section-insights" id="insights" aria-labelledby="insights-title">
-        <div className="shell"><div className="section-heading section-heading-dark"><div><div className="eyebrow">NOTES FOR BETTER DIGITAL WORK</div><h2 id="insights-title">A few useful principles.</h2></div><p className="section-intro">Practical thinking for teams planning a website, a new workflow or their next product improvement.</p></div>
-          <div className="insights-grid">{insights.map(([title, description], i) => <article className="insight-card" key={title}><span>NOTE / {String(i + 1).padStart(2, "0")}</span><h3>{title}</h3><p>{description}</p></article>)}</div>
+        <div className="shell"><div className="section-heading section-heading-dark"><div><div className="eyebrow">{language === "al" ? "SHÃ‹NIME PÃ‹R PUNÃ‹ MÃ‹ TÃ‹ MIRÃ‹" : language === "it" ? "SPUNTI PER IL LAVORO DIGITALE" : "NOTES FOR BETTER DIGITAL WORK"}</div><h2 id="insights-title">{c.insightsTitle}</h2></div><p className="section-intro">{language === "al" ? "Mendime praktike pÃ«r biznese qÃ« planifikojnÃ« website, procese dhe produkte tÃ« reja." : language === "it" ? "Ide pratiche per chi pianifica un sito, un flusso di lavoro o un prodotto digitale." : "Practical thinking for teams planning a website, a new workflow or their next product improvement."}</p></div>
+          <div className="insights-grid">{c.insights.map((title, i) => <Reveal className="insight-card" delay={i * 0.07} key={title}><span>NOTE / {String(i + 1).padStart(2, "0")}</span><h3>{title}</h3><p>{c.insightDetails[i]}</p></Reveal>)}</div>
         </div>
       </section>
 
       <section className="section section-contact" id="contact" aria-labelledby="contact-title">
-        <div className="shell contact-layout"><div className="contact-copy"><div className="eyebrow">START A CONVERSATION / NO OBLIGATION</div><h2 id="contact-title">Have a project in mind?</h2><p>Tell us what you want to achieve. We will review the requirements and get back to you with useful next steps.</p><p className="contact-email">Prefer email? <a href={"mailto:" + (process.env.NEXT_PUBLIC_CONTACT_EMAIL || "hello@marawebsolutions.com")}>{process.env.NEXT_PUBLIC_CONTACT_EMAIL || "hello@marawebsolutions.com"}</a></p><div className="contact-promise"><span className="signal-dot" />Your enquiry goes directly to the Mara Web Solutions team.</div></div><LeadForm locale={locale} /></div>
+        <div className="shell contact-layout"><div className="contact-copy"><div className="eyebrow">{language === "al" ? "NISIMI I BISEDÃ‹S / PA ANGAZHIM" : language === "it" ? "PARLIAMONE / SENZA IMPEGNO" : "START A CONVERSATION / NO OBLIGATION"}</div><h2 id="contact-title">{c.contactTitle}</h2><p>{c.contactIntro}</p><p className="contact-email">{language === "al" ? "Preferoni email?" : language === "it" ? "Preferisci lâ€™email?" : "Prefer email?"} <a href={"mailto:" + (process.env.NEXT_PUBLIC_CONTACT_EMAIL || "contact@marawebsolutions.com")}>{process.env.NEXT_PUBLIC_CONTACT_EMAIL || "contact@marawebsolutions.com"}</a></p><div className="contact-promise"><span className="signal-dot" />{language === "al" ? "KÃ«rkesa juaj i dÃ«rgohet drejtpÃ«rdrejt ekipit." : language === "it" ? "La richiesta viene inviata direttamente al team." : "Your enquiry goes directly to the Mara Web Solutions team."}</div></div><LeadForm locale={language} source="homepage-contact" /></div>
       </section>
     </main>
-    <footer className="footer"><div className="shell footer-inner"><div className="footer-brand"><Image src="/branding/mara-logo-original.webp" alt="Mara Web Solutions" width={140} height={112} className="footer-logo" /><p>{c.footer}</p></div><div className="footer-links"><Link href={"/" + locale + "#services"}>Services</Link><Link href={"/" + locale + "#work"}>Projects</Link><Link href={"/" + locale + "#freelance"}>Freelance</Link><Link href={"/" + locale + "#contact"}>Contact</Link></div><p className="copyright">© {new Date().getFullYear()} Mara Web Solutions</p></div></footer>
-    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "ProfessionalService", name: "Mara Web Solutions", url: process.env.NEXT_PUBLIC_SITE_URL || "https://marawebsolutions.com", description: "Website development, ecommerce and custom digital solutions.", areaServed: ["Albania", "Italy", "Worldwide"], knowsLanguage: ["sq", "en", "it"] }) }} />
+    <footer className="footer"><div className="shell footer-inner"><div className="footer-brand"><Image src="/branding/mara-logo-original.webp" alt="Mara Web Solutions" width={140} height={112} className="footer-logo" /><p>{c.footer}</p></div><div className="footer-links"><Link href={"/" + language + "#services"}>{c.nav[0]}</Link><Link href={"/" + language + "#work"}>{c.nav[1]}</Link><Link href={"/" + language + "#freelance"}>{c.nav[2]}</Link><Link href={"/" + language + "#contact"}>{language === "al" ? "Kontakt" : language === "it" ? "Contatti" : "Contact"}</Link></div><NewsletterForm locale={language} /><p className="copyright">Â© {new Date().getFullYear()} Mara Web Solutions</p></div></footer>
+    <ConversionTools locale={language} whatsappNumber={whatsappNumber} campaign={campaign} />
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify([
+      { "@context": "https://schema.org", "@type": "ProfessionalService", name: "Mara Web Solutions", url: process.env.NEXT_PUBLIC_SITE_URL || "https://marawebsolutions.com", description: "Website development, ecommerce and custom digital solutions.", areaServed: ["Albania", "Italy", "Europe"], email: process.env.NEXT_PUBLIC_CONTACT_EMAIL || "contact@marawebsolutions.com", knowsLanguage: ["sq", "en", "it"] },
+      { "@context": "https://schema.org", "@type": "WebSite", name: "Mara Web Solutions", url: process.env.NEXT_PUBLIC_SITE_URL || "https://marawebsolutions.com", inLanguage: language }
+    ]) }} />
   </>;
 }
+
