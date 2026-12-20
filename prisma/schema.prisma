@@ -1,0 +1,113 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  IN_DISCUSSION
+  WON
+  LOST
+}
+
+enum LeadType {
+  CUSTOM_PROJECT
+  FREELANCE_SERVICE
+  GENERAL_ENQUIRY
+}
+
+model Lead {
+  id             String     @id @default(cuid())
+  name           String
+  email          String
+  phone          String?
+  company        String?
+  locale         String     @default("en")
+  type           LeadType   @default(GENERAL_ENQUIRY)
+  service        String?
+  budget         String?
+  timeline       String?
+  description    String?    @db.Text
+  source         String?
+  consent        Boolean    @default(false)
+  status         LeadStatus @default(NEW)
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  @@index([status, createdAt])
+  @@index([email])
+}
+
+model Subscriber {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  locale       String   @default("en")
+  consent      Boolean  @default(false)
+  confirmedAt  DateTime?
+  unsubscribedAt DateTime?
+  createdAt    DateTime @default(now())
+}
+
+model Offer {
+  id             String   @id @default(cuid())
+  slug           String   @unique
+  title          String
+  description    String   @db.Text
+  serviceSlug    String?
+  discountType   String
+  discountValue  Decimal  @db.Decimal(8, 2)
+  startsAt       DateTime
+  endsAt         DateTime
+  maxRedemptions Int?
+  redemptions    Int      @default(0)
+  active         Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model OfferRedemption {
+  id        String   @id @default(cuid())
+  offerId   String
+  email     String
+  createdAt DateTime @default(now())
+
+  @@unique([offerId, email])
+  @@index([offerId])
+}
+
+model Project {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  name        String
+  category    String
+  summary     String   @db.Text
+  description String   @db.LongText
+  websiteUrl  String?
+  image       String?
+  featured    Boolean  @default(false)
+  published   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model BlogPost {
+  id            String   @id @default(cuid())
+  slug          String   @unique
+  locale        String   @default("en")
+  title         String
+  excerpt       String   @db.Text
+  content       String   @db.LongText
+  metaTitle     String?
+  metaDescription String? @db.VarChar(320)
+  published     Boolean  @default(false)
+  publishedAt   DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([locale, published, publishedAt])
+}
